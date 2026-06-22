@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ABM</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --tg: #ADDFF1;
+            --ig: #ef4444;
+            --tt: #e5e5e5;
+        }
+
+        body {
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 20px 48px;
+            background: #000;
+            font-family: 'Inter', sans-serif;
+            color: #fff;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        canvas#bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── HEADER ── */
+        .header {
+            text-align: center;
+            margin-bottom: 44px;
+            opacity: 0;
+            animation: riseIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+        }
+
+        .avatar-ring {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+        }
+        .avatar-ring::after {
+            content: '';
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .avatar-initials {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 30px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #c8e8ff, #ffffff, #a8d4ff, #e0f0ff);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: textShift 5s ease infinite;
+        }
+
+        @keyframes textShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* ─── DIVIDER ── */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            opacity: 0;
+            animation: riseIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+        }
+        .divider-line {
+            flex: 1; height: 1px;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.08), transparent);
+        }
+        .divider-label {
+            font-size: 10px;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            color: rgba(255,255,255,0.18);
+            font-weight: 500;
+        }
+
+        /* ─── CARDS ── */
+        .card {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 22px;
+            border-radius: 18px;
+            border: 1px solid rgba(255,255,255,0.07);
+            background: rgba(5, 10, 25, 0.55);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            text-decoration: none;
+            overflow: hidden;
+            cursor: pointer;
+            margin-bottom: 14px;
+            opacity: 0;
+            transform: translateY(22px);
+            animation: riseIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            transition: border-color 0.4s ease, background 0.4s ease, box-shadow 0.4s ease, transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .card:last-child { margin-bottom: 0; }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.04) 50%, transparent 60%);
+            transform: translateX(-100%);
+        }
+        .card:hover::before {
+            transform: translateX(100%);
+            transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 12px; right: 12px; height: 1px;
+            background: linear-gradient(to right, transparent, rgba(255,255,255,0.1), transparent);
+        }
+
+        .card-tg { animation-delay: 0.28s; }
+        .card-tg:hover {
+            border-color: rgba(173,223,241,0.3);
+            background: rgba(5,18,35,0.7);
+            box-shadow: 0 20px 50px -12px rgba(173,223,241,0.15), 0 4px 16px -4px rgba(0,0,0,0.6);
+            transform: translateY(-3px);
+        }
+        .card-ig { animation-delay: 0.38s; }
+        .card-ig:hover {
+            border-color: rgba(239,68,68,0.3);
+            background: rgba(20,5,5,0.7);
+            box-shadow: 0 20px 50px -12px rgba(239,68,68,0.18), 0 4px 16px -4px rgba(0,0,0,0.6);
+            transform: translateY(-3px);
+        }
+        .card-tt { animation-delay: 0.48s; }
+        .card-yt { animation-delay: 0.58s; }
+        .card-yt:hover {
+            border-color: rgba(255,60,60,0.35);
+            background: rgba(25,5,5,0.7);
+            box-shadow: 0 20px 50px -12px rgba(255,60,60,0.22), 0 4px 16px -4px rgba(0,0,0,0.6);
+            transform: translateY(-3px);
+        }
+        .icon-wrap-yt { background: rgba(255,60,60,0.06); border: 1px solid rgba(255,60,60,0.18); }
+        .card-title-yt { color: #ff4444; }
+        .arrow-yt { color: #ff4444; }
+        .card-tt:hover {
+            border-color: rgba(200,200,200,0.18);
+            background: rgba(10,10,15,0.75);
+            box-shadow: 0 20px 50px -12px rgba(0,0,0,0.7), 0 4px 16px -4px rgba(0,0,0,0.6);
+            transform: translateY(-3px);
+        }
+
+        .card-left { display: flex; align-items: center; gap: 18px; }
+
+        .icon-wrap {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .card:hover .icon-wrap { transform: scale(1.06); }
+        .icon-wrap-tg { background: rgba(173,223,241,0.06); border: 1px solid rgba(173,223,241,0.15); border-radius: 50%; }
+        .icon-wrap-ig { background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.15); }
+        .icon-wrap-tt { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); }
+        .icon-svg { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+        .card-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 17px; font-weight: 700;
+            letter-spacing: -0.01em; line-height: 1;
+        }
+        .card-title-tg { color: var(--tg); }
+        .card-title-ig { color: var(--ig); }
+        .card-title-tt { color: var(--tt); }
+
+        .arrow {
+            display: flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; flex-shrink: 0;
+            transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+            opacity: 0.3;
+        }
+        .card:hover .arrow { opacity: 1; transform: translateX(3px); }
+        .arrow-tg { color: var(--tg); }
+        .arrow-ig { color: var(--ig); }
+        .arrow-tt { color: var(--tt); }
+
+        @keyframes riseIn {
+            from { opacity: 0; transform: translateY(18px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .card, .header, .divider { animation: none; opacity: 1; transform: none; }
+        }
+        .card:active { transform: scale(0.97); transition-duration: 0.1s; }
+    </style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="wrapper">
+
+    <div class="header">
+        <div class="avatar-ring">
+            <span class="avatar-initials">A</span>
+        </div>
+    </div>
+
+    <div class="divider">
+        <div class="divider-line"></div>
+        <span class="divider-label">Follow</span>
+        <div class="divider-line"></div>
+    </div>
+
+    <a href="https://t.me/abmfse" target="_blank" rel="noopener noreferrer" class="card card-tg" aria-label="Telegram">
+        <div class="card-left">
+            <div class="icon-wrap icon-wrap-tg">
+                <div class="icon-svg">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="rgba(173,223,241,0.9)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.26.26 0 00-.07-.2c-.08-.06-.19-.04-.27-.02-.12.02-1.96 1.24-5.54 3.65-.52.36-.97.53-1.34.52-.41-.01-1.21-.23-1.8-.42-.72-.24-1.29-.37-1.24-.78.03-.21.32-.43.88-.66 3.44-1.5 5.74-2.49 6.88-2.97 3.28-1.36 3.96-1.6 4.41-1.61.1 0 .32.02.46.14.12.1.15.24.17.34.02.09.03.26.01.36z"/></svg>
+                </div>
+            </div>
+            <span class="card-title card-title-tg">Telegram</span>
+        </div>
+        <div class="arrow arrow-tg"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+
+    <a href="https://www.instagram.com/abmfsel?igsh=azUyeDlnd3ExMWpt" target="_blank" rel="noopener noreferrer" class="card card-ig" aria-label="Instagram">
+        <div class="card-left">
+            <div class="icon-wrap icon-wrap-ig">
+                <div class="icon-svg">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(239,68,68,0.9)" stroke-width="1.75"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5" stroke-width="2.5" stroke-linecap="round"/></svg>
+                </div>
+            </div>
+            <span class="card-title card-title-ig">Instagram</span>
+        </div>
+        <div class="arrow arrow-ig"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+
+    <a href="https://tiktok.com/@akhmedcl" target="_blank" rel="noopener noreferrer" class="card card-tt" aria-label="TikTok">
+        <div class="card-left">
+            <div class="icon-wrap icon-wrap-tt">
+                <div class="icon-svg">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="rgba(229,229,229,0.9)"><path d="M12.525.02c1.31 0 2.57-.01 3.83 0 .09.83.39 1.63.85 2.33.68.94 1.63 1.6 2.72 1.93v3.74c-.9-.12-1.78-.45-2.57-.96a6.045 6.045 0 0 1-2.18-2.45v8.71a6.37 6.37 0 0 1-1.39 3.95 6.3 6.3 0 0 1-8.54.91 6.34 6.34 0 0 1-2.57-5.06A6.335 6.335 0 0 1 12.3 7.2v3.75a2.58 2.58 0 0 0-3.32.74c-.45.54-.7 1.21-.7 1.9a2.58 2.58 0 0 0 4.4 1.83c.5-.5.77-1.18.75-1.88V.02z"/></svg>
+                </div>
+            </div>
+            <span class="card-title card-title-tt">TikTok</span>
+        </div>
+        <div class="arrow arrow-tt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+
+    <a href="https://youtube.com/@abm-09-0?si=kUQXXoinCZE62nWO" target="_blank" rel="noopener noreferrer" class="card card-yt" aria-label="YouTube">
+        <div class="card-left">
+            <div class="icon-wrap icon-wrap-yt">
+                <div class="icon-svg">
+                    <svg width="26" height="20" viewBox="0 0 26 20" fill="none">
+                        <path d="M25.4 3.1a3.27 3.27 0 0 0-2.3-2.3C21.1 0 13 0 13 0S4.9 0 2.9.8A3.27 3.27 0 0 0 .6 3.1C0 5.1 0 10 0 10s0 4.9.6 6.9a3.27 3.27 0 0 0 2.3 2.3C4.9 20 13 20 13 20s8.1 0 10.1-.8a3.27 3.27 0 0 0 2.3-2.3C26 14.9 26 10 26 10s0-4.9-.6-6.9z" fill="rgba(255,60,60,0.9)"/>
+                        <path d="M10.4 14.3l6.7-4.3-6.7-4.3v8.6z" fill="white"/>
+                    </svg>
+                </div>
+            </div>
+            <span class="card-title card-title-yt">YouTube</span>
+        </div>
+        <div class="arrow arrow-yt"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+    </a>
+
+</div>
+
+<script>
+const canvas = document.getElementById('bg');
+const ctx    = canvas.getContext('2d');
+let W, H;
+
+function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    initStars();
+    initNebulae();
+}
+
+// ── STARS ─────────────────────────────────────────────────
+let stars = [];
+function initStars() {
+    stars = [];
+    const count = Math.floor((W * H) / 1200);
+    for (let i = 0; i < count; i++) {
+        const size = Math.random();
+        stars.push({
+            x:       Math.random() * W,
+            y:       Math.random() * H,
+            r:       size < 0.7 ? 0.5 : size < 0.93 ? 1.0 : 1.6,
+            // twinkle phase & speed
+            phase:   Math.random() * Math.PI * 2,
+            speed:   0.003 + Math.random() * 0.012,
+            // subtle colour tint: white/bluewhite/warm
+            hue:     Math.random() < 0.2 ? 210 : Math.random() < 0.1 ? 40 : 0,
+            sat:     Math.random() < 0.3 ? 40 : 0,
+        });
+    }
+    // a handful of bigger "hero" stars
+    for (let i = 0; i < 6; i++) {
+        stars.push({
+            x: Math.random() * W, y: Math.random() * H,
+            r: 2.2 + Math.random() * 1.2,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.005 + Math.random() * 0.008,
+            hue: 210, sat: 30,
+        });
+    }
+}
+
+// ── NEBULAE ───────────────────────────────────────────────
+let nebulae = [];
+function initNebulae() {
+    nebulae = [
+        // Large cool-blue nebula, top-right
+        { x: W * 0.78, y: H * 0.18, rx: W * 0.38, ry: H * 0.30,
+          stops: [
+            { t: 0,    c: 'rgba(30, 60, 140, 0.28)' },
+            { t: 0.45, c: 'rgba(20, 45, 110, 0.14)' },
+            { t: 1,    c: 'rgba(0,0,0,0)' }
+          ], drift: { x: 0, y: 0 }, phase: 0, spd: 0.0004 },
+
+        // Violet nebula, bottom-left
+        { x: W * 0.18, y: H * 0.82, rx: W * 0.32, ry: H * 0.28,
+          stops: [
+            { t: 0,    c: 'rgba(60, 20, 120, 0.22)' },
+            { t: 0.5,  c: 'rgba(40, 15, 90, 0.10)' },
+            { t: 1,    c: 'rgba(0,0,0,0)' }
+          ], drift: { x: 0, y: 0 }, phase: 1.8, spd: 0.0003 },
+
+        // Faint warm (rose) cloud, centre
+        { x: W * 0.50, y: H * 0.50, rx: W * 0.28, ry: H * 0.22,
+          stops: [
+            { t: 0,    c: 'rgba(120, 30, 60, 0.10)' },
+            { t: 0.6,  c: 'rgba(80, 20, 40, 0.05)' },
+            { t: 1,    c: 'rgba(0,0,0,0)' }
+          ], drift: { x: 0, y: 0 }, phase: 3.5, spd: 0.0005 },
+
+        // Teal wisp, top-left
+        { x: W * 0.12, y: H * 0.22, rx: W * 0.22, ry: H * 0.18,
+          stops: [
+            { t: 0,    c: 'rgba(10, 80, 100, 0.18)' },
+            { t: 0.5,  c: 'rgba(5, 50, 70, 0.08)' },
+            { t: 1,    c: 'rgba(0,0,0,0)' }
+          ], drift: { x: 0, y: 0 }, phase: 0.9, spd: 0.00035 },
+    ];
+}
+
+// ── MOUSE / GYRO PARALLAX ────────────────────────────────
+let mx = 0, my = 0;
+let px = 0, py = 0;
+
+// Desktop: mouse
+window.addEventListener('mousemove', e => {
+    mx = (e.clientX / window.innerWidth  - 0.5) * 2;
+    my = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+// Mobile: gyroscope with baseline calibration
+let gyroBaseB = null, gyroBaseG = null;
+
+window.addEventListener('deviceorientation', e => {
+    if (e.gamma == null || e.beta == null) return;
+    if (gyroBaseB === null) { gyroBaseB = e.beta; gyroBaseG = e.gamma; }
+    const dg = e.gamma - gyroBaseG;
+    const db = e.beta  - gyroBaseB;
+    mx = Math.max(-1, Math.min(1, dg / 20));
+    my = Math.max(-1, Math.min(1, db / 22));
+}, true);
+
+// Tap to re-calibrate centre
+window.addEventListener('touchstart', () => {
+    gyroBaseB = null; gyroBaseG = null;
+}, { passive: true });
+
+// ── RENDER LOOP ───────────────────────────────────────────
+let t = 0;
+function draw() {
+    t++;
+
+    // Smooth the parallax — slower lerp = more inertia (gyro feel)
+    px += (mx - px) * 0.06;
+    py += (my - py) * 0.06;
+
+    // Deep space base
+    ctx.fillStyle = '#02040e';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1. Draw nebulae with slow parallax (largest depth = 28px shift)
+    ctx.globalCompositeOperation = 'screen';
+    nebulae.forEach((n, i) => {
+        n.phase += n.spd;
+        const breathe = 1 + Math.sin(n.phase) * 0.06;
+
+        // Each nebula on a slightly different depth layer
+        const depth = 38 + i * 12;
+        const bx = n.x + px * depth;
+        const by = n.y + py * depth;
+        const rx = n.rx * breathe, ry = n.ry * breathe;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.scale(1, ry / rx);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        n.stops.forEach(s => g.addColorStop(s.t, s.c));
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+    ctx.globalCompositeOperation = 'source-over';
+
+    // 2. Draw stars with twinkle + parallax by star size (bigger = closer = more shift)
+    stars.forEach(s => {
+        s.phase += s.speed;
+        const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
+
+        // Depth: tiny stars shift less (far), big stars shift more (near)
+        const depth = s.r * 12;
+        const sx = s.x + px * depth;
+        const sy = s.y + py * depth;
+
+        const color = s.sat > 0
+            ? `hsla(${s.hue}, ${s.sat}%, 95%, ${alpha})`
+            : `rgba(255,255,255,${alpha})`;
+
+        if (s.r >= 1.4) {
+            const halo = ctx.createRadialGradient(sx, sy, 0, sx, sy, s.r * 5);
+            halo.addColorStop(0, `rgba(180,210,255,${alpha * 0.18})`);
+            halo.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(sx, sy, s.r * 5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+    });
+
+    // 3. Shooting star every ~220 frames
+    if (t % 220 < 1) spawnShooter();
+    drawShooters();
+
+    requestAnimationFrame(draw);
+}
+
+// ── SHOOTING STARS ────────────────────────────────────────
+let shooters = [];
+function spawnShooter() {
+    shooters.push({
+        x: Math.random() * W * 0.6,
+        y: Math.random() * H * 0.5,
+        len: 80 + Math.random() * 120,
+        speed: 8 + Math.random() * 6,
+        angle: Math.PI / 5 + Math.random() * 0.3,
+        life: 1.0,
+        decay: 0.025 + Math.random() * 0.02,
+    });
+}
+function drawShooters() {
+    shooters = shooters.filter(s => s.life > 0);
+    shooters.forEach(s => {
+        const tx = Math.cos(s.angle);
+        const ty = Math.sin(s.angle);
+        const tail = ctx.createLinearGradient(
+            s.x, s.y, s.x - tx * s.len, s.y - ty * s.len
+        );
+        tail.addColorStop(0, `rgba(255,255,255,${s.life * 0.9})`);
+        tail.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = tail;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(s.x, s.y);
+        ctx.lineTo(s.x - tx * s.len, s.y - ty * s.len);
+        ctx.stroke();
+
+        s.x += tx * s.speed;
+        s.y += ty * s.speed;
+        s.life -= s.decay;
+    });
+}
+
+resize();
+window.addEventListener('resize', resize);
+draw();
+</script>
+</body>
+</html>
